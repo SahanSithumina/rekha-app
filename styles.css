@@ -189,7 +189,7 @@ footer span{color:var(--muted)}
  .actions,.hero .actions{gap:7px}
 }
 @media(prefers-reduced-motion:no-preference){
- .reveal{transition:opacity .6s ease,filter .65s ease,translate .7s cubic-bezier(.18,.76,.25,1);transition-delay:var(--delay,0ms)}
+ .reveal:not(.waiting){transition:opacity .6s ease,filter .65s ease,translate .7s cubic-bezier(.18,.76,.25,1);transition-delay:var(--delay,0ms)}
  .reveal.waiting{opacity:0;filter:blur(9px);translate:0 22px}
  .reveal:focus-within{opacity:1;filter:none;translate:none;transition:none}
 }

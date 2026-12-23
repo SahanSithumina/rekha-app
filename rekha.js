@@ -76,7 +76,7 @@ function showSteps(mode) {
 all('[data-mode]').forEach(el => el.onclick = () => showSteps(el.dataset.mode));
 showSteps('usb');
 
-const canvas = one('canvas');
+const canvas = one('.screen canvas');
 const ctx = canvas.getContext('2d');
 const undo = one('#undo-stroke');
 const historyStack = [];
@@ -147,3 +147,120 @@ one('#reset-pad').onclick = () => {
   one('.stage').classList.remove('used');
   one('.red').click();
 };
+
+// A detail only needs to come into focus once, even when scrolling back up.
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+if (!reduced.matches && 'IntersectionObserver' in window) {
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.remove('waiting');
+      observer.unobserve(entry.target);
+    }
+  });
+  const groups = ['.trio article', '#setup > div', '#setup li', '#download .wrap > *',
+                  '#faq > div:first-child', '#faq details', '#about .split > div'];
+  for (const selector of groups) {
+    all(selector).forEach((item,i) => {
+      if (item.getBoundingClientRect().top < innerHeight || item.closest('section:target')) return;
+      item.style.setProperty('--delay', Math.min(i,3)*65+'ms');
+      item.classList.add('reveal','waiting');
+      observer.observe(item);
+    });
+  }
+}
+
+// Sample the curves once. Vary nib pressure along each stroke and leave
+// a few fine trails along the edges, like bristles on a nearly dry brush.
+function makeBrush(surface) {
+  const width = surface.width, height = surface.height;
+  const density = Math.min(devicePixelRatio,2);
+  surface.width = Math.round(width*density);
+  surface.height = Math.round(height*density);
+  const ink = surface.getContext('2d');
+  ink.scale(surface.width/width,surface.height/height);
+  ink.lineCap = 'round';
+  ink.strokeStyle = getComputedStyle(surface).color;
+  const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+  const segments = [];
+  const nib = Math.min(30,Math.max(6,height*.12));
+  for (const curve of surface.dataset.ink.split('M').slice(1)) {
+    path.setAttribute('d','M'+curve);
+    const count = Math.ceil(path.getTotalLength()/3);
+    const step = path.getTotalLength()/count;
+    let prev = path.getPointAtLength(0);
+    for (let i=1;i<=count;i++) {
+      const p = path.getPointAtLength(i*step);
+      const t = i/count;
+      const pressure = Math.pow(Math.sin(Math.PI*t),.55);
+      const angle = Math.atan2(p.y-prev.y,p.x-prev.x);
+      const size = nib*(.05+pressure*(.48+.52*Math.abs(Math.cos(angle+.7))))*(1+.08*Math.sin(i*.51));
+      segments.push({a:prev,b:p,size});
+      prev = p;
+    }
+  }
+  let painted = 0;
+  function paint(progress) {
+    const end = Math.round(progress*segments.length);
+    if (end < painted) {
+      ink.clearRect(0,0,width,height);
+      painted = 0;
+    }
+    for (;painted<end;painted++) {
+      const {a,b,size} = segments[painted];
+      function strand(offset,weight) {
+        ink.lineWidth = weight;
+        ink.beginPath();
+        ink.moveTo(a.x+offset*.43,a.y+offset);
+        ink.lineTo(b.x+offset*.43,b.y+offset);
+        ink.stroke();
+      }
+      strand(0,size*.77);
+      strand(size*.43,Math.max(.55,size*.085));
+      if (painted%13>1) strand(-size*.51,Math.max(.45,size*.048));
+      if (painted%19>5) strand(size*.61,.65);
+    }
+  }
+  return {surface,paint,value:0,target:0};
+}
+
+const brushes = all('.brush').map(makeBrush);
+let pending = false;
+let measure = true;
+let previousFrame;
+function updateInk(now) {
+  const elapsed = previousFrame===undefined ? 16 : now-previousFrame;
+  const blend = 1-Math.exp(-elapsed/76);
+  if (measure) {
+    const remaining = document.documentElement.scrollHeight-innerHeight-scrollY;
+    for (const brush of brushes) {
+      const rect = brush.surface.getBoundingClientRect();
+      const distance = innerHeight-rect.top;
+      // The last flourish has less room to travel before the page ends.
+      const travel = Math.min(innerHeight*.55, Math.max(1,distance+remaining));
+      const progress = ease(distance/travel);
+      brush.target = reduced.matches ? 1 : progress;
+      if (reduced.matches || rect.bottom<0 || distance<0) brush.value = brush.target;
+    }
+    measure = false;
+  }
+  pending = false;
+  for (const brush of brushes) {
+    const delta = brush.target-brush.value;
+    brush.value = Math.abs(delta)<.001 ? brush.target : brush.value+delta*blend;
+    brush.paint(brush.value);
+    if (brush.value!==brush.target) pending = true;
+  }
+  previousFrame = pending ? now : undefined;
+  if (pending) requestAnimationFrame(updateInk);
+}
+function scheduleInk() {
+  measure = true;
+  if (!pending) requestAnimationFrame(updateInk);
+  pending = true;
+}
+addEventListener('scroll',scheduleInk,{passive:true});
+addEventListener('resize',scheduleInk);
+reduced.addEventListener('change',scheduleInk);
+if ('ResizeObserver' in window) new ResizeObserver(scheduleInk).observe(one('main'));
+scheduleInk();

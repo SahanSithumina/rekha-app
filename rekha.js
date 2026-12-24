@@ -5,6 +5,7 @@ document.documentElement.classList.add('js');
 
 // Match Android's InkIntro timing and stroke paths, in the launcher's 432-unit space.
 const intro = one('#intro');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const strokes = all('#trace path').map(path => ({path, length: path.getTotalLength()}));
 const rings = all('#rings circle');
 const tip = one('#tip');
@@ -15,13 +16,21 @@ const ease = x => {
 let frame;
 function dismiss() {
   cancelAnimationFrame(frame);
+  clearTimeout(window.startupLimit);
+  document.documentElement.classList.remove('starting');
   intro.hidden = true;
 }
-function play() {
+function play(still=false, destination=null) {
   dismiss();
-  const start = performance.now();
+  let start;
   function draw(now) {
-    const t = (now-start)/1480;
+    start ??= now;
+    const t = still ? (now-start<650 ? .8 : 1) : (now-start)/1480;
+    // A refresh can restore a previous scroll position halfway through link navigation.
+    if (destination && (still ? now-start>=500 : t>=.76)) {
+      destination.scrollIntoView({behavior:'instant'});
+      destination = null;
+    }
     if (t >= 1) return dismiss();
     const settle = ease((t-.5)/.25);
     intro.style.opacity = 1-ease((t-.87)/.13);
@@ -49,12 +58,31 @@ function play() {
     one('#intro text').setAttribute('opacity',settle);
     frame = requestAnimationFrame(draw);
   }
-  draw(start);
+  intro.style.opacity = 1;
+  one('#settle').setAttribute('visibility','hidden');
   intro.hidden = false;
+  frame = requestAnimationFrame(now => {
+    one('#settle').removeAttribute('visibility');
+    draw(now);
+  });
 }
 intro.onclick = dismiss;
-one('#replay').onclick = play;
-if (!location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) play();
+one('#replay').onclick = () => play();
+const launchMark = new Image();
+function startIntro() {
+  if (!document.documentElement.classList.contains('starting')) return;
+  const target = document.getElementById(location.hash.slice(1));
+  if (target?.matches('section,body') && document.readyState!=='complete') {
+    // In WebKit, scroll restoration can run after the first animation frame.
+    window.addEventListener('load', () => requestAnimationFrame(() => {
+      if (!intro.hidden && location.hash==='#'+target.id) target.scrollIntoView({behavior:'instant'});
+    }), {once:true});
+  }
+  play(reduced.matches,target?.matches('section,body') ? target : null);
+}
+launchMark.onload = startIntro;
+launchMark.onerror = dismiss;
+launchMark.src = 'mark.png';
 
 const menu = one('#menu');
 function setMenu(open) {
@@ -69,12 +97,51 @@ document.addEventListener('keydown', e => {
   if (e.key==='Escape') setMenu(false);
   if (['Escape','Tab','Enter',' '].includes(e.key) && !intro.hidden) dismiss();
 });
+const walkthrough = one('#walkthrough');
+function startVideo() {
+  walkthrough.muted = true;
+  walkthrough.play().catch(() => {
+    // Some device settings require a gesture even for silent playback.
+    if (walkthrough.paused && !walkthrough.error) {
+      document.addEventListener('pointerdown',startVideo,{once:true});
+    }
+  });
+}
 function showSteps(mode) {
   all('[data-mode]').forEach(el => el.setAttribute('aria-pressed',el.dataset.mode===mode));
   all('[data-for]').forEach(el => el.hidden = el.dataset.for!==mode);
+  const file = 'setup-'+mode+'.mp4';
+  if (walkthrough.getAttribute('src')!==file) {
+    walkthrough.src = file;
+    walkthrough.setAttribute('aria-label','Animated '+(mode==='wifi'?'Wi-Fi':'USB')+' setup on Windows and Android');
+    startVideo();
+  }
 }
 all('[data-mode]').forEach(el => el.onclick = () => showSteps(el.dataset.mode));
 showSteps('usb');
+// WebKit can pause just after seeking back to zero at the loop boundary.
+let resumeTimer;
+function resumeLoop() {
+  clearTimeout(resumeTimer);
+  resumeTimer = setTimeout(() => {
+    if (document.hidden || !walkthrough.paused || walkthrough.error || walkthrough.seeking) return;
+    const bounds = walkthrough.getBoundingClientRect();
+    if (bounds.bottom>0 && bounds.top<innerHeight) startVideo();
+  },150);
+}
+for (const event of ['pause','seeked','ended']) walkthrough.addEventListener(event,resumeLoop);
+document.addEventListener('visibilitychange',resumeLoop);
+// Let visitors see the beginning even if they spend a while trying the sketchpad.
+if ('IntersectionObserver' in window) {
+  let firstView = true;
+  const visibility = new IntersectionObserver(entries => {
+    if (!entries.some(entry => entry.isIntersecting)) return;
+    if (firstView) walkthrough.currentTime = 0;
+    firstView = false;
+    startVideo();
+  },{threshold:.35});
+  visibility.observe(walkthrough);
+} else startVideo();
 
 const canvas = one('.screen canvas');
 const ctx = canvas.getContext('2d');
@@ -149,7 +216,6 @@ one('#reset-pad').onclick = () => {
 };
 
 // A detail only needs to come into focus once, even when scrolling back up.
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 if (!reduced.matches && 'IntersectionObserver' in window) {
   const observer = new IntersectionObserver(entries => {
     for (const entry of entries) {
@@ -158,7 +224,7 @@ if (!reduced.matches && 'IntersectionObserver' in window) {
       observer.unobserve(entry.target);
     }
   });
-  const groups = ['.trio article', '#setup > div', '#setup li', '#download .wrap > *',
+  const groups = ['.trio article', '.lesson-title', '#setup figure', '#setup li', '#download .wrap > *',
                   '#faq > div:first-child', '#faq details', '#about .split > div'];
   for (const selector of groups) {
     all(selector).forEach((item,i) => {

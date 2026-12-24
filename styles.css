@@ -79,8 +79,16 @@ p{color:var(--muted)}
 .brush{display:block;position:absolute;pointer-events:none;color:var(--accent)}
 html:not(.js) .brush{display:none}
 .sweep{width:max(100%,760px);height:clamp(64px,7vw,116px);left:50%;top:0;transform:translate(-50%,-50%)}
-.method{display:flex;align-items:center;gap:6%}
-.arrow{position:static;min-width:0;width:46%;max-width:235px;margin-top:-9%}
+#setup{padding-block:clamp(60px,6vw,96px)}
+.lesson-title,.method{display:flex;align-items:center;gap:24px}
+.lesson-title{justify-content:space-between;align-items:flex-end;margin-bottom:42px}
+.lesson-title h2{margin-bottom:0;font-size:clamp(50px,5.25vw,76px)}
+.lesson-title em{white-space:nowrap}
+.arrow{position:static;order:-1;width:clamp(80px,12vw,177px)}
+.lesson{display:grid;grid-template-columns:54% 41%;align-items:center;gap:5%}
+figure{margin:0}
+#walkthrough{display:block;width:100%;height:auto;aspect-ratio:4/3;border-radius:24px;background:#efece2;pointer-events:none}
+figcaption{margin-top:12px;text-align:center;font-size:14px;color:var(--muted)}
 .switch{flex-shrink:0}
 .curl,.arc{width:min(calc(50% - 260px),560px);height:auto;max-height:100%;top:50%;transform:translateY(-50%);color:#ff501c}
 .curl{left:0}
@@ -165,7 +173,12 @@ footer span{color:var(--muted)}
  .tools button{width:max(6cqw,24px)}.tools{top:5%;left:4%;gap:1.4cqw}
  .trio{padding:56px 0 40px;gap:28px}
  .hero{padding-bottom:48px}
- .arrow{width:30%;margin:0;transform:scaleY(-1);max-width:126px}
+ .lesson-title,.lesson{display:flex;flex-direction:column;gap:30px}
+ .lesson-title{align-items:stretch;gap:18px;margin-bottom:22px}
+ .lesson-title h2{font-size:min(10.1vw,62px)}
+ .arrow{width:29%;order:1;transform:scaleY(-1);max-width:115px}
+ #walkthrough{border-radius:18px}
+ figcaption{font-size:12px}
  .signature{margin:4px 0 -12px;width:min(65%,265px)}
  .curl,.arc{width:140px;max-width:30%;top:0;transform:translate(-18%,-24%)}
  .arc{top:auto;bottom:0;transform:translate(20%,29%)}
@@ -174,8 +187,6 @@ footer span{color:var(--muted)}
  h3{font-size:21px}
  .split{gap:28px;padding-block:60px}.switch button{padding:9px 16px}
  h2{font-size:min(13vw,64px);margin:14px 0 0}
- #setup h2{margin-bottom:20px}
- #setup br{display:none}#setup br+em:before{content:" "}
  li{padding-left:53px}li:before{width:38px;height:38px;font-size:14px}
  #download{padding-block:54px}#download p{margin-top:18px;font-size:16px}
  #download .small,.verify{font-size:12px}

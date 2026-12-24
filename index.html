@@ -3,6 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+ html.starting{background:#f02a01}
+ html.starting body{visibility:hidden}
+</style>
+<script>
+ // Cover the first paint, including reloads at a section link. Fail open on network errors.
+ document.documentElement.classList.add('starting');
+ window.startupLimit = setTimeout(() => document.documentElement.classList.remove('starting'), 6000);
+</script>
 <title>Rekha — Draw on Windows with your Android phone</title>
 <meta name="description" content="Turn your Android phone into a free graphics tablet for Windows. Draw with a stylus or finger using USB or Wi‑Fi, with live canvas preview.">
 <link rel="canonical" href="https://sahansithumina.github.io/rekha-app/">
@@ -11,8 +20,8 @@
 <link rel="icon" href="icon.png">
 <link rel="preload" href="mark.png" as="image">
 <link rel="preload" href="dm-sans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css">
-<script defer src="rekha.js"></script>
+<link rel="stylesheet" href="styles.css?v=walkthrough">
+<script defer src="rekha.js?v=walkthrough"></script>
 </head>
 <body id="top">
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -99,8 +108,9 @@
  <article><svg aria-hidden="true"><use href="#ink"/></svg><h3>Pen or fingertip</h3><p>Sketch with your S Pen or use a finger. Map the pad to your whole screen or just one detail.</p></article>
  <article><svg aria-hidden="true"><use href="#wifi"/></svg><h3>Two ways to connect</h3><p>Pair once for USB reconnects or scan a QR code over Wi‑Fi. No Rekha account needed.</p></article>
 </div></section>
-<section id="setup" class="wrap split">
- <div><div class="eyebrow">How it works</div><h2>Ready in<br><em>three steps.</em></h2>
+<section id="setup" class="wrap">
+ <div class="lesson-title">
+ <div><div class="eyebrow">How it works</div><h2>Ready in <em>three steps.</em></h2></div>
  <div class="method">
  <div class="switch" role="group" aria-label="Connection method">
   <button aria-pressed="true" data-mode="usb"><svg aria-hidden="true"><use href="#usb"/></svg> USB</button>
@@ -109,13 +119,21 @@
  <canvas class="brush arrow" aria-hidden="true" width="240" height="118"
   data-ink="M6 73 C74 133 146 85 115 64 C85 45 79 144 225 12 M184 24 Q205 21 227 10 Q224 25 210 53"></canvas>
  </div></div>
- <ol aria-live="polite">
+ <div class="lesson">
+ <figure>
+  <video id="walkthrough" width="1200" height="900" poster="setup-poster.jpg" autoplay muted loop playsinline
+   disablepictureinpicture disableremoteplayback aria-label="Animated USB setup on Windows and Android"
+   aria-describedby="steps live-instructions" src="setup-usb.mp4"></video>
+  <figcaption>35-second walkthrough · Sample codes only</figcaption>
+ </figure>
+ <ol id="steps" aria-live="polite">
   <li><h3>Install both apps</h3><p>Run the <a href="#download">Windows installer</a> on your PC and open the APK on Android. Launch Rekha on both devices.</p></li>
   <li><div data-for="usb"><h3>Connect with a USB cable</h3><p>Turn on USB tethering in your phone’s settings. Choose <strong>Pair Android</strong> in Rekha on Windows.</p></div>
    <div data-for="wifi"><h3>Scan your PC’s QR code</h3><p>Join the same trusted private Wi‑Fi network. Select <strong>Home → Wi‑Fi</strong> on Windows. Use <strong>Scan Wi‑Fi QR</strong> inside Rekha on Android.</p></div></li>
   <li><div data-for="usb"><h3>Link your phone and draw</h3><p>Check the codes match, tap <strong>Link this PC</strong> on Android and <strong>Trust phone</strong> on Windows. Open a drawing app and try a stroke.</p></div>
    <div data-for="wifi"><h3>Approve and draw</h3><p>Compare the six digits and approve on Windows if they match. Open a drawing app on your PC. Scan a fresh code for each Wi‑Fi session.</p></div></li>
  </ol>
+ </div>
 </section>
 <section id="download">
  <canvas class="brush curl" aria-hidden="true" width="450" height="480"
@@ -141,7 +159,7 @@
  <div>
   <details><summary>Is Rekha really free?</summary><p>Yes. Both downloads are free. Pairing and drawing happen on your local connection, with no Rekha login or subscription.</p></details>
   <details><summary>Why does my device show an install warning?</summary><p>The Windows installer is unsigned and the APK is distributed directly outside Google Play. Check the file against the <a href="https://github.com/SahanSithumina/rekha-app/releases/download/v0.1.9/Rekha-v0.1.9-SHA256SUMS.txt">published checksums</a>. On Windows, run <code>Get-FileHash .\Rekha-v0.1.9-Setup.exe</code> in PowerShell in your download folder. If a hash differs or you’re unsure about a warning, stop the installation.</p></details>
-  <details><summary>How do I see my PC canvas on Android?</summary><p>Allow live view on Windows Home, then select <strong>Tools → Secondary screen · Live view → Done</strong> on Android. Tap Hide for a full-screen view and press Back to restore controls. Any windows visible in the mapped area can appear on your phone.</p></details>
+  <details><summary>How do I see my PC canvas on Android?</summary><p id="live-instructions">Allow live view on Windows Home, then select <strong>Tools → Secondary screen · Live view → Done</strong> on Android. Tap Hide for a full-screen view and press Back to restore controls. Any windows visible in the mapped area can appear on your phone.</p></details>
   <details><summary>Can I show just the Photoshop document?</summary><p>Enable <strong>Follow the active Photoshop canvas</strong> in Screen Mapping. Detection targets Photoshop 2023 on Windows. For other layouts, choose a manual Precision area. If detection fails, Rekha returns to the mapped desktop area.</p></details>
   <details><summary>What if my phone can’t find my PC?</summary><p>For USB, check that the cable supports data and USB tethering is on. For Wi‑Fi, check both devices are on the same trusted network and the correct adapter is selected. Guest networks can block pairing. Keep your firewall on and never expose Rekha to the internet.</p></details>
  </div>
